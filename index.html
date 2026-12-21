@@ -1,0 +1,49 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>APEX Live</title>
+<style>
+body{margin:0;padding:16px;font-family:system-ui,sans-serif;color:#fff;min-height:100vh;
+background:radial-gradient(ellipse at 70% 0,#e3124fcc,transparent 45%),radial-gradient(circle at 20% 50%,#6b17d999,transparent 45%),radial-gradient(ellipse at 40% 100%,#0877e8aa,transparent 50%),#030108;background-attachment:fixed}
+main{max-width:520px;margin:auto}
+section{background:#08041099;border:1px solid #ff3d7f66;border-radius:18px;padding:14px;margin:14px 0;box-shadow:0 0 22px #ff1f6b33}
+section:nth-of-type(n+3){border-color:#2aa8ff66;box-shadow:0 0 22px #118cff33}
+h1{font-size:44px;margin:4px 0;text-shadow:0 0 18px #ff2d75}h2{font-size:16px;margin:0 0 8px;color:#8fd4ff}
+p{margin:6px 0;line-height:1.5}small{color:#c9bde0}
+.bar{height:10px;background:#ffffff1f;border-radius:9px}.bar i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,#1aa3ff,#a43bff,#ff2d6f)}
+.g{color:#4dffa6}.r{color:#ff6b8b}
+</style></head><body><main>
+<small id="s">Loading…</small><div id="app"></div></main>
+<script>
+let key="";try{key=localStorage.getItem("k")||""}catch(e){}
+if(!key){key=prompt("Secret token daalo")||"";try{localStorage.setItem("k",key)}catch(e){}}
+const $=id=>document.getElementById(id);
+const E=v=>String(v??"-").replace(/[&<>"]/g,c=>"&#"+c.charCodeAt(0)+";");
+const pl=n=>`<b class="${n<0?'r':'g'}">${E(n)}</b>`;
+const t=s=>s>0?Math.floor(s/60)+"m "+s%60+"s":"abhi";
+const card=(h,b)=>`<section><h2>${h}</h2>${b}</section>`;
+const trade=x=>`<p><b>${E(x.side)}</b> lot <b>${E(x.lot)}</b> @ ${E(x.price)}<br><small>SL ${E(x.sl)}, TP ${x.tp?E(x.tp):"trail/open"}</small>${x.pnl!==undefined?"<br>P/L $"+pl(x.pnl):""}</p>`;
+function setup(name,list=[],info){
+  const ok=list.filter(c=>c[1]).length,pc=list.length?Math.round(ok*100/list.length):0;
+  return card(name,`<p><b>${pc}%</b> conditions poori (${ok}/${list.length})</p><div class="bar"><i style="width:${pc}%"></i></div>${info}`+list.map(c=>`<p>${c[1]?"✅":"❌"} ${E(c[0])}</p>`).join(""));
+}
+async function load(){
+  try{
+    const r=await fetch("/.netlify/functions/telemetry",{headers:{"x-apex-token":key}});
+    if(r.status===401){try{localStorage.removeItem("k")}catch(e){}$("s").textContent="Token galat hai, reload karo";return}
+    if(!r.ok)throw 0;
+    const d=await r.json();
+    if(!d.received){$("s").textContent="EA se abhi data nahi aaya";return}
+    const age=Math.round((Date.now()-d.received)/1000);
+    $("s").textContent=(age<60?"🟢 Live":"🔴 Offline, data purana hai")+" ("+age+" sec pehle)";
+    const P=d.positions||[],O=d.orders||[];
+    $("app").innerHTML=
+      card("Equity",`<h1>$${E(d.equity)}</h1><p>Balance $${E(d.balance)}<br>Aaj $${pl(d.today_pnl)}, mahina $${pl(d.month_pnl)}<br>Drawdown ${E(d.dd_pct)}%</p>`)+
+      card("Running trades",P.map(trade).join("")||"<p>Abhi koi trade open nahi</p>")+
+      card("Pending orders",O.map(trade).join("")||"<p>Koi pending order nahi</p>")+
+      setup("Agla H1 trade",d.h1,`<p>${E(d.dir)} level ${E(d.level)}, andaazan lot ${E(d.lot)}<br>Agli check ${t(d.h1_sec)} mein</p>`)+
+      setup("Agla V19 (M5) trade",d.v19,`<p>Agli check ${t(d.m5_sec)} mein. Candle pattern bhi match hona chahiye.</p>`)+
+      card("Status",`<p>${E(d.status)}</p><small>${E(d.last_log)}</small>`)+
+      "<p><small>% ka matlab kitni conditions poori hain. Ye profit ya trade lagne ki guarantee nahi hai.</small></p>";
+  }catch(e){$("s").textContent="🔴 Website se connect nahi ho pa raha"}
+}
+load();setInterval(load,10000);
+</script></body></html>
