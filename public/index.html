@@ -15,6 +15,7 @@ p{margin:6px 0;line-height:1.5}small{color:#c9bde0}
 <script>
 let key="";try{key=localStorage.getItem("k")||""}catch(e){}
 if(!key){key=prompt("Secret token daalo")||"";try{localStorage.setItem("k",key)}catch(e){}}
+const slug=new URLSearchParams(location.search).get("slug")||"apex-gold-100";
 const $=id=>document.getElementById(id);
 const E=v=>String(v??"-").replace(/[&<>"]/g,c=>"&#"+c.charCodeAt(0)+";");
 const pl=n=>`<b class="${n<0?'r':'g'}">${E(n)}</b>`;
@@ -27,7 +28,7 @@ function setup(name,list=[],info){
 }
 async function load(){
   try{
-    const r=await fetch("/.netlify/functions/telemetry",{headers:{"x-apex-token":key}});
+    const r=await fetch("/.netlify/functions/telemetry?slug="+encodeURIComponent(slug),{headers:{"x-apex-token":key}});
     if(r.status===401){try{localStorage.removeItem("k")}catch(e){}$("s").textContent="Token galat hai, reload karo";return}
     if(!r.ok)throw 0;
     const d=await r.json();
